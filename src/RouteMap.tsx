@@ -1,0 +1,7 @@
+import {useEffect,useRef} from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import {type Road} from './routing';
+import {byId} from './data';
+export function RouteMap({ids,selected,onSelect,route}:{route?:Road;ids:string[];selected:string;onSelect:(id:string)=>void}){const root=useRef<HTMLDivElement>(null);const map=useRef<L.Map|null>(null);useEffect(()=>{const m=L.map(root.current!,{zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([55.798,49.11],13);map.current=m;L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19}).addTo(m);return ()=>{m.remove();map.current=null;};},[]);useEffect(()=>{const m=map.current!;const layer=L.layerGroup().addTo(m);const coords=ids.map(id=>{const p=byId(id);return [p.lat,p.lng] as L.LatLngTuple;});ids.forEach((id,i)=>L.marker(coords[i],{icon:L.divIcon({className:'pin-wrap',html:`<span class="pin ${selected===id?'active':''}">${i+1}</span>`,iconSize:[32,32]}),title:byId(id).name}).on('click',()=>onSelect(id)).addTo(layer));if(coords.length){if(route?.coordinates.length)L.polyline(route.coordinates,{color:'#26796f',weight:5,opacity:.85}).addTo(layer);m.fitBounds(L.latLngBounds(coords),{padding:[45,45],maxZoom:15,animate:false});}return ()=>{layer.remove();};},[ids,selected,onSelect,route]);return <div ref={root} className="map" aria-label="Интерактивная карта маршрута"/>;}
+

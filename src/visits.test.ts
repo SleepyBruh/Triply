@@ -1,0 +1,5 @@
+import {it,expect} from 'vitest';import {build,schedule} from './engine';import {defaults} from './types';import {byId} from './data';import {slot} from './visits';
+it('исключает Третьяковку в понедельник',()=>{const t=build({...defaults,city:'Москва',days:1,date:'2026-12-14',interests:['музеи']});expect(t.days.flat()).not.toContain('1-3');});
+it('переносит посещение Кул-Шарифа после пятничной молитвы',()=>{const v=slot(byId('0-1'),690,{...defaults,date:'2026-12-18'},0);expect(v.start).toBe(795);expect(v.valid).toBe(true);});
+it('не планирует после окончания дня',()=>{const s={...defaults,date:'2026-12-15',endHour:14};const t=build(s);t.days.forEach((ids,d)=>expect(schedule(ids,s,d).every(x=>x.valid&&x.finish<=840)).toBe(true));});
+it('использует длительность дорожного перехода',()=>{const ids=['1-3','1-10'];const result=schedule(ids,{...defaults,date:'2026-12-15'},0,{coordinates:[],distance:2500,duration:2700,legs:[{distance:2500,duration:2700}]});expect(result[1].travel).toBe(45);expect(result[1].meters).toBe(2500);});
