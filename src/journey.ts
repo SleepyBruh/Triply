@@ -29,7 +29,7 @@ export function timeline(t:Journey,d:number){
   const [a,b,c]=places.filter(p=>p.city===city).sort((a,b)=>rank(b.tags)-rank(a.tags)).slice(d*3,d*3+3);
   const delay=t.delay[d]||0;
   const flight=t.airport&&d===t.days-1;
-  const movie=!d&&t.movie;
+  const movie=!d&&!flight&&t.movie;
   const time=(m:number)=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const limit=movie?Number(movie.slice(0,2))*60+Number(movie.slice(3)):flight?1140:1200;
   const stops=[[!d&&t.airport?'08:00':'09:30',!d&&t.airport?'Аэропорт '+air:hotel,!d&&t.airport?'Прилёт · такси до отеля':'Выход из отеля']];

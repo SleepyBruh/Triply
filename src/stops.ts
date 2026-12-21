@@ -17,9 +17,9 @@ export function stopsFor(trip:Journey,day:number){
     const meal=title.startsWith('Обед')||title.startsWith('Ужин');
     const cinema=title==='Кино';
     const point:LatLngTuple=place?[place.lat,place.lng]:flight?airport:cinema?movie:meal?title.startsWith('Обед')?lunch:dinner:hotel;
-    const cost=place?place.cost:flight?1500:meal?point===lunch?850:1600:cinema?550:0;
-    const price=cost?'≈ '+cost.toLocaleString('ru')+' ₽':place?'Бесплатно':'Проживание отдельно';
-    const details=place?place.description:flight?'В стоимость включена поездка на такси между аэропортом и отелем.':meal?'Заложили час на еду и отдых. Стоимость указана за одного гостя без напитков.':cinema?'Сеанс закреплён в расписании. Triply сохранит время начала при изменениях маршрута.':'Точка встречи и отдыха. Здесь можно оставить вещи перед прогулкой или забрать их перед выездом.';
+    const cost=place?0:flight?1500:meal?point===lunch?850:1600:cinema?550:0;
+    const price=place?(place.tags.includes('музеи')?'Цена билета на сайте':'Внешний осмотр'):cost?'≈ '+cost.toLocaleString('ru')+' ₽':'Проживание отдельно';
+    const details=place?place.description+' Стоимость и часы работы уточните перед поездкой.':flight?'Примерная стоимость такси, тариф зависит от времени и спроса.':meal?'Час на еду и отдых. Бюджет примерный, проверьте меню заведения.':cinema?'Время сеанса и стоимость приведены для примера.':'Точка встречи и отдыха. Адрес отеля и стоимость проживания необходимо проверить.';
     const category=place?place.tags.join(' · '):flight?'Трансфер':cinema?'Билет · 120 мин':meal?'Ресторан · 60 мин':'Отель';
     return {point,time,title,desc,price,cost,details,category,flight,cinema,meal};
   });

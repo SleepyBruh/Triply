@@ -71,9 +71,10 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
             <small>{expanded?'Маршрут дня':next<0?count+' из '+stops.length+' пройдено':'Далее · '+stops[next].time}{trip.delay[day]?' · +'+trip.delay[day]+' мин':''}</small>
             {expanded?count+' из '+stops.length+' пройдено':next<0?(count===stops.length?'День завершён':'Конец маршрута'):stops[next].title}
           </span>
-          <b>{!expanded&&eta?eta.replace(' · ','\n'):'≈ '+total+' ₽'}</b><ChevronUp/>
+          <b>{!expanded&&eta?eta.replace(' · ','\n'):'от ≈ '+total+' ₽'}</b><ChevronUp/>
         </button>
         <div key={day} id="stops" inert={!expanded} className="scroll schedule">
+          <p>План и бюджет примерные. Билеты в музеи и проживание не включены, адреса и время работы нужно уточнить.</p>
           {stops.map((s,i)=><button key={i} className={'stop'+(done[i]?' visited':i===next?' upcoming':'')} onClick={()=>show(i)} style={{animationDelay:i*35+'ms'}}>
             <time>{s.time}</time><i>{done[i]?<Check aria-label="Пройдено"/>:i+1}</i><span>{s.title}<small>{i===next&&eta?eta+' · ':''}{s.desc} · {s.price}</small></span><ChevronRight/>
           </button>)}
@@ -86,6 +87,8 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
         <div className="row"><strong>{item.flight?<Plane/>:item.meal?<Utensils/>:item.cinema?<Clapperboard/>:<MapPin/>} № {index+1} · {item.time}</strong><button aria-label="Закрыть" onClick={()=>show(-1)}><X/></button></div>
         <h2>{item.title}</h2><b>{item.category}</b>
         <p>{item.details}</p><div className="row">{item.price}<small>Оценка на человека</small></div>
+        {item.title==='Эрмитаж'&&<a href="https://hermitagemuseum.org/tickets?lng=ru" target="_blank" rel="noreferrer">Проверить билеты Эрмитажа ↗</a>}
+        {item.title==='Третьяковская галерея'&&<a href="https://www.tretyakovgallery.ru/for-visitors/museums/istoricheskoe-zdanie/" target="_blank" rel="noreferrer">Проверить билеты галереи ↗</a>}
         {stops.map((s,i)=>i!==index&&item.point===s.point&&<button className="chip" key={i} onClick={()=>show(i)}>№ {i+1} · {s.time} · {s.desc}</button>)}
         <button className="primary" onClick={toggleVisit}><Check/>{done[index]?'Отменить отметку':'Я на месте'}</button>
         <button className="secondary" onClick={()=>{expand(false);center(index);show(-1)}}><Map/>Показать на карте</button>

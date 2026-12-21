@@ -86,6 +86,14 @@ function Cover({trip}:{trip:Journey}){
     <strong>{name}</strong><span>{date(trip)}{trip.days>1&&' — '+date(trip,trip.days-1)} · {trip.days} {['','день','дня','дня','дня','дней'][trip.days]}</span>
   </div>
 }
+function Clock(){
+  const [now,setNow]=useState(()=>new Date());
+  useEffect(()=>{
+    const timer=setInterval(()=>setNow(new Date()),1000);
+    return ()=>clearInterval(timer);
+  },[]);
+  return <time>{now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time>;
+}
 export default function Mobile(){
   const [page,go]=useState('welcome');
   const [trips,setTrips]=useState<Journey[]>(()=>JSON.parse(localStorage.getItem('journeys')||'null')||samples);
@@ -113,7 +121,7 @@ export default function Mobile(){
       {Array.from({length:32},(_,i)=><g key={i} transform={'translate('+(-i*15)+' '+(-i*13)+')'}><path d="M-50 790C320 660 20 430 301 372S328 36 710 -60"/><path transform={'rotate(180 700 450) translate('+(-i*30)+' '+(-i*26)+')'} d="M-50 790C320 660 20 430 301 372S328 36 710 -60"/></g>)}
     </svg>
     <main className="phone">
-      <div className={'status '+(page==='welcome'?'white':'')}>78:78<i/><div><Signal size={17} fill="currentColor"/><Wifi size={17}/><BatteryFull/></div></div>
+      <div className={'status '+(page==='welcome'?'white':'')}><Clock/><i/><div><Signal size={17} fill="currentColor"/><Wifi size={17}/><BatteryFull/></div></div>
       {page==='welcome'?<Welcome go={go}/>:<section key={page} className="page">
         {page!=='list'&&page!=='loading'&&<header><button aria-label="Назад" onClick={()=>go(back[page]||'welcome')}><ChevronLeft/></button>{page==='route'?city:titles[page]}</header>}
         {(page==='login'||page==='register')&&<form className="scroll auth" onSubmit={e=>{e.preventDefault();go('list')}}>
@@ -146,6 +154,7 @@ export default function Mobile(){
             <label>Начало и конец<select value={+trip.airport} onChange={e=>set({...trip,airport:!!+e.target.value})}><option value="1">Аэропорт {air} · прилёт в 08:00</option><option value="0">Отель · выход в 09:30</option></select></label>
             <label>Отель · предлагаю «{hotel}»<input required value={trip.hotel} onChange={e=>set({...trip,hotel:e.target.value})}/></label>
             <label>Кино в первый день · можно оставить пустым<input type="time" min="18:00" max="21:59" value={trip.movie} onChange={e=>set({...trip,movie:e.target.value})}/></label>
+            {trip.days===1&&trip.airport&&trip.movie&&<p>В однодневной поездке с вылетом в этот же день кино исключено, чтобы оставить время на трансфер.</p>}
           </div><button className="primary"><Sparkles/>Построить маршрут</button>
         </form>}
         {page==='loading'&&<div className="loading"><div className="orb"><Sparkles/></div><h2>Собираю маршрут…</h2><p>Подбираю места и время на дорогу</p></div>}
