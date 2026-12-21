@@ -75,3 +75,80 @@ small,del{display:block;color:#828198;margin-top:3px}
 .intro{padding-bottom:3cqh}
 }
 @media(max-height:650px){.welcome{overflow:auto}.hero{min-height:240px}.primary,.secondary{min-height:42px}}
+
+.auth .orb{margin:1cqh auto 2cqh}
+.auth h2{margin-bottom:3cqh}
+.auth .primary{margin-top:2cqh}
+.or,.providers,.providers i,.controls,.modes,.summary,.sheet strong,.stop i{display:flex;align-items:center;justify-content:center;gap:10px}
+.or{margin:2cqh 0;color:#7c7c92;font-size:.88em}
+.or:before,.or:after{content:'';background:#ebeaf2;height:1px;flex:1}
+.providers button{flex:1;border:1px solid #e6e5f1;border-radius:16px;min-height:6.5cqh}
+.providers i{color:white;width:26px;height:26px;background:#fc3625;border-radius:50%;font:700 19px Arial}
+.providers button+button i{background:#087eff;border-radius:8px;font-size:14px;letter-spacing:-1px}
+.dial{background:#eeeaff;color:#593af2;padding:14px;border-radius:18px;margin:12px 0}
+.dial svg{width:19px;fill:currentColor}
+.call{position:absolute;inset:0;z-index:2;background:radial-gradient(circle at 50% 33%,#d1ceff,transparent 42%),linear-gradient(#f6f7ff,#fff);display:flex;flex-direction:column;align-items:center;text-align:center;padding:9cqh 6cqw 6cqh;animation:appear .35s}
+.call>strong{font-size:1.16em}
+.sphere{width:min(43cqw,20cqh);aspect-ratio:1;flex:none;margin:6cqh 0;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff,#81e9fc 15%,transparent 55%),radial-gradient(circle at 65% 75%,#efa3ff,transparent 55%),#5c39fc;box-shadow:0 10px 40px #7342ff6b,inset 0 -10px 30px #6027f7;animation:breathe 3s ease-in-out infinite alternate}
+.sphere:after,.sphere:before{content:'';position:absolute;inset:-9%;border:1px solid #9a8bff;border-radius:46% 52% 47% 54%;animation:spin 6s linear infinite}
+.sphere{position:relative}
+.sphere:after{inset:-16%;opacity:.6;animation-direction:reverse}
+.idle,.idle:after,.idle:before{animation-play-state:paused;filter:saturate(.6)}
+.transcript{overflow:auto;scrollbar-width:none;flex:1;margin:12px 0}
+.transcript h3{margin:8px 0;animation:appear .3s;font-size:5cqw;letter-spacing:-.03em}
+.transcript button{background:#efedff;border-radius:18px;padding:12px;margin:6px auto;width:100%}
+.controls{gap:6cqw}
+.controls button{width:14cqw;aspect-ratio:1;background:#efeff9;border-radius:50%}
+.controls button:nth-child(2){background:#fc4358;color:white;width:17cqw;box-shadow:0 8px 18px #ff475339}
+.itinerary{display:flex;flex-direction:column;flex:1;min-height:0}
+.modes{background:#f3f2fa;border-radius:15px;gap:0;padding:4px;margin-top:8px}
+.modes button{flex:1;font-size:.9em;padding:9px 0;gap:5px;border-radius:12px;color:#77768c}
+.modes svg,.mapButtons svg{width:17px;height:17px}
+.modes [aria-pressed=true]{background:white;color:var(--purple);box-shadow:0 2px 6px #3023541a}
+.days{margin:1.2cqh 0;justify-content:start}
+.days button{padding:7px 0;max-width:33%;font-size:.88em;flex-direction:column;gap:0;white-space:nowrap;min-width:0}
+.days small{font-size:.86em;margin-top:1px}
+.days .active small{color:white}
+.split{height:30cqh}
+.full{flex:1;min-height:0}
+.mapFrame,.dayMap{height:100%;position:relative}
+.mapFrame{border-radius:20px;isolation:isolate;overflow:hidden;animation:appear .3s}
+.dayMap{background:#e8eaf3;touch-action:none}
+.dayMap .leaflet-tile-pane{filter:saturate(.62) brightness(1.02)}
+.dayMap .leaflet-control-attribution{font-size:9px}
+.numberPin span{display:grid;place-items:center;width:30px;height:30px;background:#6646fa;color:white;font:800 13px Manrope;border-radius:50%;border:2px solid white;box-shadow:0 2px 7px #3b25685c;animation:appear .3s}
+.numberPin:hover span{background:#181935;transform:scale(1.16)}
+.here{border-radius:50%;background:#1283ff;border:3px solid white;animation:locate 2s infinite}
+.mapButtons,.legend{position:absolute;z-index:1001}
+.mapButtons{right:7px;top:50%;transform:translateY(-50%);display:grid;gap:4px}
+.mapButtons button,.legend{background:white;border-radius:12px;box-shadow:0 2px 8px #1f16562b}
+.mapButtons button{width:33px;height:33px}
+.mapButtons button:last-child{color:#2080ff}
+.legend{bottom:6px;left:6px;font-size:10px;padding:6px 9px}
+.summary{justify-content:space-between;font-size:.89em;font-weight:700;color:#74778d;padding:1.45cqh 2px}
+.summary b{color:#5633e5}
+.schedule{padding:0 0 10px;mask-image:linear-gradient(black 95%,transparent)}
+.stop{width:100%;text-align:left;justify-content:start;align-items:start;padding:10px 0;position:relative;animation:appear .28s backwards}
+.stop time{font-size:.88em;margin-top:2px;width:39px}
+.stop i{font-style:normal;color:var(--purple);background:#eeeaff;border-radius:50%;font-size:.8em;width:23px;height:23px}
+.stop:not(:last-child):before{content:'';position:absolute;left:59px;top:34px;bottom:-8px;border-left:2px dotted #dbd3fa}
+.stop span{flex:1;overflow-wrap:anywhere}
+.stop svg{color:#aaa9bf;width:17px}
+.shade{position:absolute;inset:0;background:#11132e66;display:flex;align-items:end;z-index:4}
+.sheet{width:100%;max-height:85%;overflow:auto;background:white;border-radius:32px 32px 0 0;padding:22px 24px 5cqh;animation:rise .3s;overflow-wrap:anywhere}
+.sheet strong{color:var(--purple)}
+.sheet h2{margin-bottom:10px}
+.sheet .primary{margin-top:18px}
+
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{to{transform:scale(1.09) rotate(47deg);border-radius:45% 56% 48% 56%}}
+@keyframes locate{0%{box-shadow:0 0 0 0 #167afa88}100%{box-shadow:0 0 0 20px #167afa00}}
+@keyframes flight{from{stroke-dashoffset:120}}
+@keyframes float{50%{transform:translate(5px,-6px)}}
+.trail>path{animation:flight 14s linear infinite}
+.trail>svg{animation:float 3s ease-in-out infinite}
+.intro h1,.intro p,.bubble,.reply,.card{animation:appear .38s backwards}
+.card:nth-of-type(2),.intro p{animation-delay:.1s}
+@media(max-height:650px){.split{min-height:155px;height:26cqh}.mapButtons button{width:28px;height:28px}.days button{padding:3px 0}.modes button{padding:5px 0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

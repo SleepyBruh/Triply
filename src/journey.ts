@@ -17,7 +17,9 @@ export function parse(text:string){
   const city=cities.findIndex(c=>c[6].test(text));
   const n=text.match(/([1-5]|один|два|три|четыре|пять)\s*(?:дн|ден)/i)?.[1].toLowerCase();
   const days=Number(n)||['','один','два','три','четыре','пять'].indexOf(n||'');
-  const movie=text.match(/(?:кино|сеанс).*?(1[89]|20|21)(?:[:. ]([0-5]\d))?/i);
+  const evening=text.replace(/(?<!\d)(шесть|семь|восемь|девять|[6-9])\s+вечера/i,(_,hour:string)=>
+    String(12+(Number(hour)||6+['шесть','семь','восемь','девять'].indexOf(hour.toLowerCase()))));
+  const movie=evening.match(/(?:кино|сеанс).*?(1[89]|20|21)(?:[:. ]([0-5]\d))?/i);
   return {...city>=0&&{city},...days>0&&{days},.../аэропорт|отел/i.test(text)&&{airport:/аэропорт/i.test(text)},...movie&&{movie:movie[1]+':'+(movie[2]||'00')}};
 }
 export function timeline(t:Journey,d:number){

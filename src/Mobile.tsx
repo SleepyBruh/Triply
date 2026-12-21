@@ -1,5 +1,7 @@
+import {Itinerary} from './Itinerary';
+import {Dictation,VoiceCall} from './VoiceCall';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ArrowUp,BatteryFull,ChevronLeft,ChevronRight,LogOut,Mic,Plane,Plus,Signal,Sparkles,Wifi,Volume2,VolumeX,MapPin,LockKeyhole} from 'lucide-react';
+import {ArrowRight,ArrowUp,BatteryFull,ChevronLeft,ChevronRight,LogOut,Phone,Plane,Plus,Signal,Sparkles,Wifi,MapPin} from 'lucide-react';
 import {cities,date,parse,samples,timeline,type Journey} from './journey';
 import './mobile.css';
 
@@ -20,7 +22,7 @@ function Welcome({go}:{go:(page:string)=>void}){
       <div className="logo"><svg width="40" height="40" viewBox="0 0 40 40"><path fill="currentColor" d="M2 17Q0 15 4 14L36 3Q40 2 38 7L25 37Q23 40 21 36L16 24 31 10 12 21Z"/></svg>Triply</div>
       <svg className="trail" viewBox="0 0 390 120"><path d="M-5 99C86 42 110 112 173 68S127 22 150 63Q190 119 298 34" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round" fill="none"/><Plane x="298" y="7" size={37} fill="white" strokeWidth={1}/></svg>
     </div>
-    <div className="intro">
+    <div className="intro" key={i}>
       <nav>{slides.map((s,j)=><button key={j} aria-label={s[1]} className={j===i?'on':''} onClick={()=>set(j)}/>)}</nav>
       <h1>{title}<br/><em>{accent}</em></h1>
       <p>{body}</p>
@@ -30,7 +32,6 @@ function Welcome({go}:{go:(page:string)=>void}){
   </section>
 }
 
-type Speech={lang:string,start:()=>void,abort:()=>void,onresult:(e:{results:{transcript:string}[][]})=>void,onend:()=>void,onerror:()=>void};
 const example='Хочу в Петербург на три дня. Люблю музеи и прогулки';
 const questions=['Куда хотите поехать и что вам интересно?','Сколько дней вы проведёте в городе?','Откуда начнём и куда вернёмся?','Есть планы на первый вечер, которые нельзя сдвигать?'];
 const options=[[example,'В Москву на два дня, хочу красивые виды','Казань','Нижний Новгород'],['Два дня','Три дня','Пять дней'],['Из аэропорта и обратно','От отеля и обратно'],['Кино в 19:00','Нет, вечер свободен']];
@@ -38,23 +39,14 @@ function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boole
   const [messages,record]=useState<string[]>([]);
   const [data,update]=useState<Partial<Journey>>({});
   const [input,type]=useState('');
-  const [sound,toggle]=useState(false);
-  const [listening,listen]=useState(false);
-  const rec=useRef<Speech|null>(null);
+  const [call,connect]=useState(false);
   const end=useRef<HTMLDivElement>(null);
   const step=data.city===undefined?0:!data.days?1:data.airport===undefined?2:3;
   const question=adjust?'На сколько вы задержались на дневной остановке? Учту время ужина и билеты.':questions[step];
   const [error,warn]=useState('');
   useEffect(()=>{
     end.current?.scrollIntoView();
-    if(sound&&window.speechSynthesis){
-      const voice=new SpeechSynthesisUtterance(error||question);
-      voice.lang='ru-RU';
-      window.speechSynthesis.speak(voice);
-    }
-    return ()=>window.speechSynthesis?.cancel();
-  },[question,sound,error,messages]);
-  useEffect(()=>()=>rec.current?.abort(),[]);
+  },[question,messages,error,call]);
   function send(text:string){
     if(!text.trim())return;
     type('');warn('');
@@ -63,8 +55,8 @@ function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boole
       if(!min||min>90)return warn('Укажите задержку от 1 до 90 минут.');
       return finish({delay:[min]});
     }
-    const next={...data,...parse(text)};
-    if(/без кино|нет|свобод/i.test(text))next.movie='';
+    const next={...data,...parse(step===3&&!/кино|сеанс/i.test(text)?'Кино '+text:text)};
+    if(/без кино|нет|свобод|никаких|не планирую/i.test(text))next.movie='';
     record([...messages,question,text]);
     if(next.city!==undefined&&next.days&&next.airport!==undefined&&next.movie!==undefined)
       return finish({...next,wish:[...messages.filter((_,i)=>i%2),text].join('. ')});
@@ -73,28 +65,17 @@ function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boole
     if(step===1&&!next.days)warn('Выберите от одного до пяти дней.');
     if(step===3)warn('Укажите время кино с 18 до 21 часа или выберите свободный вечер.');
   }
-  function speak(){
-    if(listening)return rec.current?.abort();
-    const api=window as Window & {SpeechRecognition?:new()=>Speech,webkitSpeechRecognition?:new()=>Speech};
-    const Engine=api.SpeechRecognition||api.webkitSpeechRecognition;
-    const fail=()=>{listen(false);warn('Микрофон недоступен. Напишите ответ или выберите подсказку.')};
-    if(!Engine)return fail();
-    window.speechSynthesis?.cancel();
-    const r=rec.current=new Engine();
-    r.lang='ru-RU';r.onend=()=>listen(false);r.onerror=fail;
-    r.onresult=e=>{toggle(true);send(e.results[0][0].transcript)};
-    listen(true);r.start();
-  }
-  return <><div className="scroll">
-    <button className="chip" onClick={()=>toggle(!sound)}>{sound?<Volume2/>:<VolumeX/>} Озвучка {sound?'включена':'выключена'}</button>
+  const choices=adjust?['Задержались на 45 минут','На час','На 30 минут']:options[step];
+  if(call)return <VoiceCall prompt={error||question} send={send} close={()=>connect(false)} choices={choices}/>;
+  return <><button className="dial" onClick={()=>connect(true)}><Phone/>Позвонить Triply AI</button><div className="scroll">
     {messages.map((m,i)=><div key={i} className={i%2?'reply':'bubble'}>{m}</div>)}
-    <div className="bubble"><Sparkles/> {question}</div>
+    <div className="bubble" key={question}><Sparkles/> {question}</div>
     {error&&<p>{error}</p>}
-    {(adjust?['Задержались на 45 минут','На час','На 30 минут']:options[step]).map(s=><button key={s} className="chip" onClick={()=>send(s)}>{s}</button>)}
+    {choices.map(s=><button key={s} className="chip" onClick={()=>send(s)}>{s}</button>)}
     <div ref={end}/>
   </div><form className="composer" onSubmit={e=>{e.preventDefault();send(input)}}>
-    <input placeholder={listening?'Слушаю…':'Ваше сообщение'} value={input} onChange={e=>type(e.target.value)}/>
-    <button type="button" aria-label="Микрофон" className={listening?'active':''} onClick={speak}><Mic/></button>
+    <input placeholder="Ваше сообщение" value={input} onChange={e=>type(e.target.value)}/>
+    <Dictation write={type} warn={warn}/>
     <button aria-label="Отправить" className="active"><ArrowUp/></button>
   </form></>
 }
@@ -139,14 +120,18 @@ export default function Mobile(){
           <div className="orb"><Plane/></div>
           <h2>{page==='login'?'С возвращением!':'Давайте знакомиться'}</h2>
           {page==='register'&&<label>Имя<input required placeholder="Ваше имя" onChange={e=>user(e.target.value)}/></label>}
-          <label>Почта<input type="email" required placeholder="name@example.com"/></label>
-          <label>Пароль<input type="password" autoComplete="off" required placeholder="Введите пароль"/></label>
+          <label>Номер телефона<input type="tel" autoComplete="tel" required placeholder="+7 999 123 45 67" onChange={e=>e.target.setCustomValidity(/^\d{10,15}$/.test(e.target.value.replace(/\D/g,''))?'':'Введите от 10 до 15 цифр')}/></label>
           <button className="primary">{page==='login'?'Войти':'Создать аккаунт'}</button>
+          <div className="or">или через</div>
+          <div className="providers">
+            <button type="button" onClick={()=>{user('Саша');go('list')}}><i>Я</i>Яндекс ID</button>
+            <button type="button" onClick={()=>{user('Саша');go('list')}}><i>VK</i>VK ID</button>
+          </div>
           <button type="button" className="secondary" onClick={()=>{user('Саша');go('list')}}>Продолжить как гость</button>
           <p>Демоверсия · используйте вымышленные данные</p>
         </form>}
         {page==='list'&&<><div className="scroll">
-          <div className="row">Привет, {name}! <button aria-label="Выйти" onClick={()=>go('welcome')}><LogOut/></button></div>
+          <div className="row">Привет, {name}! <button aria-label="Выйти" onClick={()=>{user('Саша');go('welcome')}}><LogOut/></button></div>
           <h2>Мои маршруты</h2>
           {trips.map(t=><button className="card" key={t.id} onClick={()=>open(t)}><Cover trip={t}/><ChevronRight/></button>)}
         </div><button className="primary" onClick={()=>go('chat')}><Plus/>Создать маршрут</button></>}
@@ -164,12 +149,7 @@ export default function Mobile(){
           </div><button className="primary"><Sparkles/>Построить маршрут</button>
         </form>}
         {page==='loading'&&<div className="loading"><div className="orb"><Sparkles/></div><h2>Собираю маршрут…</h2><p>Подбираю места и время на дорогу</p></div>}
-        {page==='route'&&<><div className="scroll" key={day}>
-          <Cover trip={trip}/>
-          <div className="days">{Array.from({length:trip.days},(_,i)=><button key={i} className={day===i?'active':''} onClick={()=>select(i)}>День {i+1}</button>)}</div>
-          {!!trip.delay[day]&&<p>Учтена задержка на {trip.delay[day]} мин</p>}
-          {before.map(([time,title,desc],i)=><article key={i}><b>{time}</b>{title==='Кино'?<LockKeyhole/>:<MapPin/>}<div>{title}<small>{desc}</small></div></article>)}
-        </div><button className="primary" onClick={()=>go('adjust')}><Sparkles/>Изменить планы</button></>}
+        {page==='route'&&<Itinerary trip={trip} day={day} select={select} adjust={()=>go('adjust')}/>}
         {page==='adjust'&&<Chat adjust finish={data=>{delay(data.delay![0]);go('confirm')}}/>}
         {page==='confirm'&&<><div className="scroll">
           <h2>День {day+1} · +{minutes} мин</h2>
