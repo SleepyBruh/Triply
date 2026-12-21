@@ -28,6 +28,7 @@ function Welcome({go}:{go:(page:string)=>void}){
       <p>{body}</p>
       <button className="primary" onClick={()=>go('login')}>Войти <ArrowRight/></button>
       <button className="secondary" onClick={()=>go('register')}>Создать аккаунт</button>
+      <a className="partner-link" href="#partner">Для партнёров <ArrowRight size={15}/></a>
     </div>
   </section>
 }

@@ -171,3 +171,4 @@ small,del{display:block;color:#64797b;margin-top:3px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.partner-link{display:flex;justify-content:center;align-items:center;gap:5px;margin:12px auto 0;color:#26796f;font-size:3.3cqw;font-weight:800;text-decoration:none}
