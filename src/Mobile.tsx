@@ -113,7 +113,7 @@ export default function Mobile(){
       {Array.from({length:32},(_,i)=><g key={i} transform={'translate('+(-i*15)+' '+(-i*13)+')'}><path d="M-50 790C320 660 20 430 301 372S328 36 710 -60"/><path transform={'rotate(180 700 450) translate('+(-i*30)+' '+(-i*26)+')'} d="M-50 790C320 660 20 430 301 372S328 36 710 -60"/></g>)}
     </svg>
     <main className="phone">
-      <div className={'status '+(page==='welcome'?'white':'')}>9:41<i/><div><Signal size={17} fill="currentColor"/><Wifi size={17}/><BatteryFull/></div></div>
+      <div className={'status '+(page==='welcome'?'white':'')}>78:78<i/><div><Signal size={17} fill="currentColor"/><Wifi size={17}/><BatteryFull/></div></div>
       {page==='welcome'?<Welcome go={go}/>:<section key={page} className="page">
         {page!=='list'&&page!=='loading'&&<header><button aria-label="Назад" onClick={()=>go(back[page]||'welcome')}><ChevronLeft/></button>{page==='route'?city:titles[page]}</header>}
         {(page==='login'||page==='register')&&<form className="scroll auth" onSubmit={e=>{e.preventDefault();go('list')}}>
