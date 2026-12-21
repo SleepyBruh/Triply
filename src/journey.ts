@@ -13,6 +13,33 @@ export function date(t:Journey,d=0){
   day.setDate(day.getDate()+d);
   return day.toLocaleDateString('ru',{day:'numeric',month:'short'});
 }
+export function parseDate(text:string,now=new Date()):string|undefined{
+  const ordinals:Record<string,number>={первого:1,второго:2,третьего:3,четвёртого:4,четвертого:4,пятого:5,шестого:6,седьмого:7,восьмого:8,девятого:9,десятого:10,одиннадцатого:11,двенадцатого:12,тринадцатого:13,четырнадцатого:14,пятнадцатого:15,шестнадцатого:16,семнадцатого:17,восемнадцатого:18,девятнадцатого:19,двадцатого:20,тридцатого:30};
+  const value=text.toLowerCase().trim().replace(/двадцать\s+(первого|второго|третьего|четвёртого|четвертого|пятого|шестого|седьмого|восьмого|девятого)/g,(_,n:string)=>String(20+ordinals[n])).replace(/тридцать\s+первого/g,'31').replace(/\b(первого|второго)\b/g,match=>String(ordinals[match])).replace(/[а-яё]+/g,word=>ordinals[word]===undefined?word:String(ordinals[word]));
+  const months=['январ','феврал','март','апрел','мая','июн','июл','август','сентябр','октябр','ноябр','декабр'];
+  let year=now.getFullYear(),month=now.getMonth()+1,day=now.getDate();
+  const numeric=value.match(/\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?\b/);
+  const written=value.match(/\b(\d{1,2})\s+([а-яё]+)(?:\s+(\d{4}))?/i);
+  let explicit=false;
+  if(numeric){
+    if(numeric[1]){year=+numeric[1];month=+numeric[2];day=+numeric[3];explicit=true}
+    else {day=+numeric[4];month=+numeric[5];if(numeric[6]){year=+numeric[6];explicit=true}}
+  }else if(written){
+    const index=months.findIndex(m=>written[2].startsWith(m));
+    if(index<0)return;
+    day=+written[1];month=index+1;
+    if(written[3]){year=+written[3];explicit=true}
+  }else if(/послезавтра/.test(value)){day+=2}
+  else if(/завтра/.test(value)){day++}
+  else if(!/сегодня/.test(value))return;
+  let result=new Date(year,month-1,day,12);
+  if(numeric||written){
+    if(result.getFullYear()!==year||result.getMonth()!==month-1||result.getDate()!==day)return;
+    const today=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
+    if(!explicit&&result<today)result=new Date(year+1,month-1,day,12);
+  }
+  return [result.getFullYear(),String(result.getMonth()+1).padStart(2,'0'),String(result.getDate()).padStart(2,'0')].join('-');
+}
 export function parse(text:string){
   const city=cities.findIndex(c=>c[6].test(text));
   const n=text.match(/([1-5]|один|два|три|четыре|пять)\s*(?:дн|ден)/i)?.[1].toLowerCase();

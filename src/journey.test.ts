@@ -1,5 +1,13 @@
 import {expect,it} from 'vitest';
-import {cities,parse,samples,timeline} from './journey';
+import {cities,parse,parseDate,samples,timeline} from './journey';
+
+it('understands spoken and numeric dates and rejects impossible dates',()=>{
+  const now=new Date(2026,11,21);
+  expect(parseDate('двенадцатого июня 2027',now)).toBe('2027-06-12');
+  expect(parseDate('12.06.2027',now)).toBe('2027-06-12');
+  expect(parseDate('завтра',now)).toBe('2026-12-22');
+  expect(parseDate('31.02.2027',now)).toBeUndefined();
+});
 
 it('keeps unspecified details open for follow-up',()=>{
   expect(parse('В Питер на три дня')).toEqual({city:1,days:3});

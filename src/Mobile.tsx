@@ -2,7 +2,7 @@ import {Itinerary} from './Itinerary';
 import {Dictation,VoiceCall} from './VoiceCall';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,ArrowUp,BatteryFull,ChevronLeft,ChevronRight,LogOut,Phone,Plane,Route,Plus,Signal,Sparkles,Wifi,MapPin} from 'lucide-react';
-import {cities,date,parse,samples,timeline,type Journey} from './journey';
+import {cities,date,parse,parseDate,samples,timeline,type Journey} from './journey';
 import './mobile.css';
 
 const slides=[
@@ -33,15 +33,15 @@ function Welcome({go}:{go:(page:string)=>void}){
 }
 
 const example='Хочу в Петербург на три дня. Люблю музеи и прогулки';
-const questions=['Куда хотите поехать и что вам интересно?','Сколько дней вы проведёте в городе?','Откуда начнём и куда вернёмся?','Есть планы на первый вечер, которые нельзя сдвигать?'];
-const options=[[example,'В Москву на два дня, хочу красивые виды','Казань','Нижний Новгород'],['Два дня','Три дня','Пять дней'],['Из аэропорта и обратно','От отеля и обратно'],['Кино в 19:00','Нет, вечер свободен']];
+const questions=['Куда хотите поехать и что вам интересно?','Сколько дней вы проведёте в городе?','Когда начинается поездка? Назовите дату, например 12 июня 2027 года.','Откуда начнём и куда вернёмся?','В каком отеле остановитесь?','Есть планы на первый вечер, которые нельзя сдвигать?'];
+const options=[[example,'В Москву на два дня, хочу красивые виды','Казань','Нижний Новгород'],['Два дня','Три дня','Пять дней'],['Завтра','Послезавтра'],['Из аэропорта и обратно','От отеля и обратно'],[],['Кино в 19:00','Нет, вечер свободен']];
 function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boolean}){
   const [messages,record]=useState<string[]>([]);
   const [data,update]=useState<Partial<Journey>>({});
   const [input,type]=useState('');
   const [call,connect]=useState(false);
   const end=useRef<HTMLDivElement>(null);
-  const step=data.city===undefined?0:!data.days?1:data.airport===undefined?2:3;
+  const step=data.city===undefined?0:!data.days?1:!data.start?2:data.airport===undefined?3:!data.hotel?4:5;
   const question=adjust?'На сколько вы задержались на дневной остановке? Учту время ужина и билеты.':questions[step];
   const [error,warn]=useState('');
   useEffect(()=>{
@@ -55,23 +55,30 @@ function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boole
       if(!min||min>90)return warn('Укажите задержку от 1 до 90 минут.');
       return finish({delay:[min]});
     }
-    const next={...data,...parse(step===3&&!/кино|сеанс/i.test(text)?'Кино '+text:text)};
-    if(/без кино|нет|свобод|никаких|не планирую/i.test(text))next.movie='';
+    const next={...data,...parse(step===5&&!/кино|сеанс/i.test(text)?'Кино '+text:text)};
+    if(step===2)next.start=parseDate(text);
+    if(step===4)next.hotel=/предлож|любой|не знаю|ещ[её] не/i.test(text)?cities[next.city!][2]:text.replace(/^\s*(?:отель|гостиница)\s*/i,'').replace(/^[«"']|[»"']$/g,'').trim();
+    if(step===5&&/без кино|нет|свобод|никаких|не планирую/i.test(text))next.movie='';
     record([...messages,question,text]);
-    if(next.city!==undefined&&next.days&&next.airport!==undefined&&next.movie!==undefined)
-      return finish({...next,wish:[...messages.filter((_,i)=>i%2),text].join('. ')});
+    if(next.city!==undefined&&next.days&&next.start&&next.airport!==undefined&&next.hotel&&next.movie!==undefined)
+      return finish({...next,wish:next.wish||messages[1]||text});
+    if(step===0&&next.city!==undefined)next.wish=text;
     update(next);
     if(step===0&&next.city===undefined)warn('Пока доступны Москва, Петербург, Казань и Нижний Новгород. Выберите город.');
     if(step===1&&!next.days)warn('Выберите от одного до пяти дней.');
-    if(step===3)warn('Укажите время кино с 18 до 21 часа или выберите свободный вечер.');
+    if(step===2&&!next.start)warn('Назовите дату, например 12.06.2027, или выберите её в календаре.');
+    if(step===3&&next.airport===undefined)warn('Выберите аэропорт или отель.');
+    if(step===4&&!next.hotel)warn('Назовите отель или выберите предложенный вариант.');
+    if(step===5&&next.movie===undefined)warn('Укажите время кино с 18 до 21 часа или выберите свободный вечер.');
   }
-  const choices=adjust?['Задержались на 45 минут','На час','На 30 минут']:options[step];
+  const choices=adjust?['Задержались на 45 минут','На час','На 30 минут']:step===4?['Предложи отель «'+cities[data.city!][2]+'»']:options[step];
   if(call)return <VoiceCall prompt={error||question} send={send} close={()=>connect(false)} choices={choices}/>;
   return <><button className="dial" onClick={()=>connect(true)}><Phone/>Позвонить Triply AI</button><div className="scroll">
     {messages.map((m,i)=><div key={i} className={i%2?'reply':'bubble'}>{m}</div>)}
     <div className="bubble" key={question}><Sparkles/> {question}</div>
     {error&&<p>{error}</p>}
     {choices.map(s=><button key={s} className="chip" onClick={()=>send(s)}>{s}</button>)}
+    {!adjust&&step===2&&<label>Выбрать дату<input type="date" onChange={e=>{if(e.target.value)send(e.target.value)}}/></label>}
     <div ref={end}/>
   </div><form className="composer" onSubmit={e=>{e.preventDefault();send(input)}}>
     <input placeholder="Ваше сообщение" value={input} onChange={e=>type(e.target.value)}/>
@@ -144,7 +151,7 @@ export default function Mobile(){
           {trips.map(t=><button className="card" key={t.id} onClick={()=>open(t)}><Cover trip={t}/><ChevronRight/></button>)}
         </div><button className="primary" onClick={()=>go('chat')}><Plus/>Создать маршрут</button></>}
         {page==='chat'&&<Chat adjust={false} finish={data=>{
-          set({...samples[0],...data,id:Date.now(),hotel:cities[data.city!][2],start:'',delay:[]});select(0);go('review');
+          set({...samples[0],...data,id:Date.now(),delay:[]});select(0);go('review');
         }}/>}
         {page==='review'&&<form className="review" onSubmit={e=>{e.preventDefault();go('loading')}}>
           <div className="scroll">
