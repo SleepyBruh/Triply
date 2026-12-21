@@ -1,5 +1,5 @@
 import {useMemo,useRef,useState} from 'react';
-import {ChevronRight,ChevronUp,Clapperboard,Map,MapPin,Plane,Sparkles,Utensils,X} from 'lucide-react';
+import {Check,ChevronRight,ChevronUp,Clapperboard,Map,MapPin,Plane,Sparkles,Utensils,X} from 'lucide-react';
 import {DayMap} from './DayMap';
 import {date,type Journey} from './journey';
 import {stopsFor} from './stops';
@@ -12,12 +12,30 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
   const [index,show]=useState(-1);
   const [focus,center]=useState(-1);
   const item=stops[index];
+  const key='triply-visits-'+trip.id;
+  const stopKeys=stops.map((s,i)=>[day,s.title,stops.slice(0,i).filter(other=>other.title===s.title).length].join(':'));
+  const [visited,mark]=useState<string[]>(()=>{
+    const saved=localStorage.getItem(key);
+    if(saved)return JSON.parse(saved);
+    return trip.id<2?stopsFor(trip,0).slice(0,2).map(s=>'0:'+s.title+':0'):[];
+  });
+  const done=stopKeys.map(id=>visited.includes(id));
+  const next=done.indexOf(false);
+  const count=done.filter(Boolean).length;
+  function toggleVisit(){
+    const id=stopKeys[index];
+    const updated=visited.includes(id)?visited.filter(value=>value!==id):[...visited,id];
+    localStorage.setItem(key,JSON.stringify(updated));
+    mark(updated);
+    show(-1);
+    center(-1);
+  }
   const total=stops.reduce((sum,s)=>sum+s.cost,0).toLocaleString('ru');
   return <div className="itinerary">
     <div className="days">{Array.from({length:trip.days},(_,i)=><button key={i} className={day===i?'active':''} onClick={()=>{center(-1);select(i)}}>День {i+1}<small>{date(trip,i)}</small></button>)}</div>
     <div className="routeStage" onKeyDown={e=>{if(e.key==='Escape')expand(false)}}>
       <div className="mapArea" inert={expanded}>
-        <DayMap key={day} stops={stops} select={i=>{center(-1);show(i)}} focus={focus}/>
+        <DayMap key={day} stops={stops} select={i=>{center(-1);show(i)}} focus={focus} next={next}/>
       </div>
       {expanded&&<button className="dismiss" aria-label="Вернуться к карте" onClick={()=>expand(false)}/>}
       <div className={'drawer'+(expanded?' open':'')} style={offset===null?undefined:{transform:'translateY('+offset+'px)',transition:'none'}}>
@@ -44,13 +62,16 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
           }}
           onPointerCancel={()=>move(null)}
           onClick={e=>{if(!e.detail||!drag.current.moved)expand(!expanded)}}>
-          <span>Маршрут дня<small>{stops.length} {stops.length<5?'остановки':'остановок'}{trip.delay[day]?' · +'+trip.delay[day]+' мин':''}</small></span>
+          <span aria-live="polite">
+            <small>{expanded?'Маршрут дня':next<0?'Все остановки пройдены':'Далее · '+stops[next].time}{trip.delay[day]?' · +'+trip.delay[day]+' мин':''}</small>
+            {expanded?count+' из '+stops.length+' пройдено':next<0?'День завершён':stops[next].title}
+          </span>
           <b>≈ {total} ₽</b><ChevronUp/>
         </button>
         <div key={day} id="stops" inert={!expanded} className="scroll schedule">
-      {stops.map((s,i)=><button key={i} className="stop" onClick={()=>show(i)} style={{animationDelay:i*35+'ms'}}>
-        <time>{s.time}</time><i>{i+1}</i><span>{s.title}<small>{s.desc} · {s.price}</small></span><ChevronRight/>
-      </button>)}
+          {stops.map((s,i)=><button key={i} className={'stop'+(done[i]?' visited':i===next?' upcoming':'')} onClick={()=>show(i)} style={{animationDelay:i*35+'ms'}}>
+            <time>{s.time}</time><i>{done[i]?<Check aria-label="Пройдено"/>:i+1}</i><span>{s.title}<small>{s.desc} · {s.price}</small></span><ChevronRight/>
+          </button>)}
         </div>
       </div>
     </div>
@@ -61,7 +82,8 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
         <h2>{item.title}</h2><b>{item.category}</b>
         <p>{item.details}</p><div className="row">{item.price}<small>Оценка на человека</small></div>
         {stops.map((s,i)=>i!==index&&item.point===s.point&&<button className="chip" key={i} onClick={()=>show(i)}>№ {i+1} · {s.time} · {s.desc}</button>)}
-        <button className="primary" onClick={()=>{expand(false);center(index);show(-1)}}><Map/>Показать на карте</button>
+        <button className="primary" onClick={toggleVisit}><Check/>{done[index]?'Отменить отметку':'Я на месте'}</button>
+        <button className="secondary" onClick={()=>{expand(false);center(index);show(-1)}}><Map/>Показать на карте</button>
       </div>
     </div>}
   </div>

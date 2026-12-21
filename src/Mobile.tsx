@@ -1,7 +1,7 @@
 import {Itinerary} from './Itinerary';
 import {Dictation,VoiceCall} from './VoiceCall';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowRight,ArrowUp,BatteryFull,ChevronLeft,ChevronRight,LogOut,Phone,Plane,Plus,Signal,Sparkles,Wifi,MapPin} from 'lucide-react';
+import {ArrowRight,ArrowUp,BatteryFull,ChevronLeft,ChevronRight,LogOut,Phone,Plane,Route,Plus,Signal,Sparkles,Wifi,MapPin} from 'lucide-react';
 import {cities,date,parse,samples,timeline,type Journey} from './journey';
 import './mobile.css';
 
@@ -19,7 +19,7 @@ function Welcome({go}:{go:(page:string)=>void}){
     if(Math.abs(dx)>50)set((i+(dx<0?1:2))%3);
   }}>
     <div className="hero" style={{backgroundImage:'url(./'+photo+'.jpg)'}} onClick={()=>set((i+1)%3)}>
-      <div className="logo"><svg width="40" height="40" viewBox="0 0 40 40"><path fill="currentColor" d="M2 17Q0 15 4 14L36 3Q40 2 38 7L25 37Q23 40 21 36L16 24 31 10 12 21Z"/></svg>Triply</div>
+      <div className="logo"><Route size={38} strokeWidth={2.6}/>triply</div>
       <svg className="trail" viewBox="0 0 390 120"><path d="M-5 99C86 42 110 112 173 68S127 22 150 63Q190 119 298 34" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round" fill="none"/><Plane x="298" y="7" size={37} fill="white" strokeWidth={1}/></svg>
     </div>
     <div className="intro" key={i}>
@@ -82,8 +82,8 @@ function Chat({finish,adjust}:{finish:(data:Partial<Journey>)=>void,adjust:boole
 const titles:Record<string,string>={login:'Вход',register:'Регистрация',chat:'Triply AI',review:'Проверьте детали',adjust:'Изменить планы',confirm:'Новый план'};
 function Cover({trip}:{trip:Journey}){
   const [name,,,,,img]=cities[trip.city];
-  return <div className="cover" style={{backgroundImage:img?'linear-gradient(transparent,#10132dda),url(./'+img+'.jpg)':undefined}}>
-    <strong>{name}</strong><span>{date(trip)} — {date(trip,trip.days-1)} · {trip.days} {['','день','дня','дня','дня','дней'][trip.days]}</span>
+  return <div className="cover" style={{backgroundImage:img?'linear-gradient(transparent,#082726e6),url(./'+img+'.jpg)':undefined}}>
+    <strong>{name}</strong><span>{date(trip)}{trip.days>1&&' — '+date(trip,trip.days-1)} · {trip.days} {['','день','дня','дня','дня','дней'][trip.days]}</span>
   </div>
 }
 export default function Mobile(){
@@ -117,7 +117,7 @@ export default function Mobile(){
       {page==='welcome'?<Welcome go={go}/>:<section key={page} className="page">
         {page!=='list'&&page!=='loading'&&<header><button aria-label="Назад" onClick={()=>go(back[page]||'welcome')}><ChevronLeft/></button>{page==='route'?city:titles[page]}</header>}
         {(page==='login'||page==='register')&&<form className="scroll auth" onSubmit={e=>{e.preventDefault();go('list')}}>
-          <div className="orb"><Plane/></div>
+          <div className="orb"><Route/></div>
           <h2>{page==='login'?'С возвращением!':'Давайте знакомиться'}</h2>
           {page==='register'&&<label>Имя<input required placeholder="Ваше имя" onChange={e=>user(e.target.value)}/></label>}
           <label>Номер телефона<input type="tel" autoComplete="tel" required placeholder="+7 999 123 45 67" onChange={e=>e.target.setCustomValidity(/^\d{10,15}$/.test(e.target.value.replace(/\D/g,''))?'':'Введите от 10 до 15 цифр')}/></label>

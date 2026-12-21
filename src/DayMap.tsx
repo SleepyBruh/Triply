@@ -5,9 +5,12 @@ import {LocateFixed,Maximize2,Minus,Plus} from 'lucide-react';
 import type {Stop} from './stops';
 
 const paths=new Map<string,L.LatLngTuple[]>();
-export function DayMap({stops,select,focus}:{stops:Stop[];select:(n:number)=>void;focus:number}){
+export function DayMap({stops,select,focus,next}:{stops:Stop[];select:(n:number)=>void;focus:number;next:number}){
   const root=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
+  const markers=useRef<L.Marker[]>([]);
+  const upcoming=useRef(next);
+  upcoming.current=next;
   const pick=useRef(select);
   pick.current=select;
   const [scheme,setScheme]=useState(true);
@@ -30,7 +33,7 @@ export function DayMap({stops,select,focus}:{stops:Stop[];select:(n:number)=>voi
     const coords=city.map(s=>s.point);
     const url='https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+coords.map(([y,x])=>x+','+y).join(';')+'?overview=full&geometries=geojson&steps=false';
     const line=L.polyline(coords,{color:'white',weight:9}).addTo(m);
-    const route=L.polyline(coords,{color:'#6441fc',weight:5,dashArray:'8 7'}).addTo(m);
+    const route=L.polyline(coords,{color:'var(--brand)',weight:5,dashArray:'8 7'}).addTo(m);
     const controller=new AbortController();
     function draw(points:L.LatLngTuple[]){
       if(controller.signal.aborted)return;
@@ -51,16 +54,23 @@ export function DayMap({stops,select,focus}:{stops:Stop[];select:(n:number)=>voi
       }catch{/* Keep the dotted overview when routing is unavailable. */}
     },350);
     stops.forEach((s,i)=>{
-      if(s.flight)L.polyline([s.point,stops[i?i-1:1].point],{color:'#366bda',weight:4,dashArray:'6 7'}).addTo(m);
+      if(s.flight)L.polyline([s.point,stops[i?i-1:1].point],{color:'#437d89',weight:4,dashArray:'6 7'}).addTo(m);
       const group=stops.flatMap((other,j)=>other.point===s.point?[j]:[]);
       if(group[0]!==i)return;
-      L.marker(s.point,{title:s.title,icon:L.divIcon({className:'numberPin',html:'<span>'+group.map(j=>j+1).join('·')+'</span>',iconSize:[30,30]})})
-        .on('click',()=>pick.current(i)).addTo(m);
+      const marker=L.marker(s.point,{title:s.title,icon:L.divIcon({className:'numberPin',html:'<span>'+group.map(j=>j+1).join('·')+'</span>',iconSize:[30,30]})})
+        .on('click',()=>pick.current(group.includes(upcoming.current)?upcoming.current:i)).addTo(m);
+      group.forEach(j=>markers.current[j]=marker);
     });
     L.marker(me,{title:'Вы здесь',zIndexOffset:1000,icon:L.divIcon({className:'here',iconSize:[16,16]})})
       .bindPopup('Вы здесь · демопозиция').addTo(m);
     return ()=>{clearTimeout(timer);controller.abort();observer.disconnect();m.remove();map.current=null};
   },[stops]);
+  useEffect(()=>{
+    const marker=markers.current[next];
+    if(!marker)return;
+    marker.setZIndexOffset(500).getElement()?.classList.add('nextPin');
+    return ()=>{marker.setZIndexOffset(0).getElement()?.classList.remove('nextPin')};
+  },[next,stops]);
   useEffect(()=>{
     if(focus>=0)map.current?.setView(stops[focus].point,16);
   },[focus,stops]);
