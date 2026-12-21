@@ -1,5 +1,6 @@
 import {useMemo,useRef,useState} from 'react';
 import {Check,ChevronRight,ChevronUp,Clapperboard,Map,MapPin,Plane,Sparkles,Utensils,X} from 'lucide-react';
+import {travelTime,useWalkingLegs} from './walking';
 import {DayMap} from './DayMap';
 import {date,type Journey} from './journey';
 import {stopsFor} from './stops';
@@ -20,13 +21,17 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
     return trip.id<2?stopsFor(trip,0).slice(0,2).map(s=>'0:'+s.title+':0'):[];
   });
   const done=stopKeys.map(id=>visited.includes(id));
-  const next=done.indexOf(false);
+  const current=stopKeys.indexOf([...visited].reverse().find(id=>stopKeys.includes(id))??'');
+  const next=done.indexOf(false,current+1);
+  const legs=useWalkingLegs(stops);
+  const eta=travelTime(stops,legs,current,next);
   const count=done.filter(Boolean).length;
   function toggleVisit(){
     const id=stopKeys[index];
     const updated=visited.includes(id)?visited.filter(value=>value!==id):[...visited,id];
     localStorage.setItem(key,JSON.stringify(updated));
     mark(updated);
+    expand(false);
     show(-1);
     center(-1);
   }
@@ -35,7 +40,7 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
     <div className="days">{Array.from({length:trip.days},(_,i)=><button key={i} className={day===i?'active':''} onClick={()=>{center(-1);select(i)}}>День {i+1}<small>{date(trip,i)}</small></button>)}</div>
     <div className="routeStage" onKeyDown={e=>{if(e.key==='Escape')expand(false)}}>
       <div className="mapArea" inert={expanded}>
-        <DayMap key={day} stops={stops} select={i=>{center(-1);show(i)}} focus={focus} next={next}/>
+        <DayMap key={day} stops={stops} select={i=>{center(-1);show(i)}} focus={focus} next={next} current={current} legs={legs}/>
       </div>
       {expanded&&<button className="dismiss" aria-label="Вернуться к карте" onClick={()=>expand(false)}/>}
       <div className={'drawer'+(expanded?' open':'')} style={offset===null?undefined:{transform:'translateY('+offset+'px)',transition:'none'}}>
@@ -63,14 +68,14 @@ export function Itinerary({trip,day,select,adjust}:{trip:Journey;day:number;sele
           onPointerCancel={()=>move(null)}
           onClick={e=>{if(!e.detail||!drag.current.moved)expand(!expanded)}}>
           <span aria-live="polite">
-            <small>{expanded?'Маршрут дня':next<0?'Все остановки пройдены':'Далее · '+stops[next].time}{trip.delay[day]?' · +'+trip.delay[day]+' мин':''}</small>
-            {expanded?count+' из '+stops.length+' пройдено':next<0?'День завершён':stops[next].title}
+            <small>{expanded?'Маршрут дня':next<0?count+' из '+stops.length+' пройдено':'Далее · '+stops[next].time}{trip.delay[day]?' · +'+trip.delay[day]+' мин':''}</small>
+            {expanded?count+' из '+stops.length+' пройдено':next<0?(count===stops.length?'День завершён':'Конец маршрута'):stops[next].title}
           </span>
-          <b>≈ {total} ₽</b><ChevronUp/>
+          <b>{!expanded&&eta?eta.replace(' · ','\n'):'≈ '+total+' ₽'}</b><ChevronUp/>
         </button>
         <div key={day} id="stops" inert={!expanded} className="scroll schedule">
           {stops.map((s,i)=><button key={i} className={'stop'+(done[i]?' visited':i===next?' upcoming':'')} onClick={()=>show(i)} style={{animationDelay:i*35+'ms'}}>
-            <time>{s.time}</time><i>{done[i]?<Check aria-label="Пройдено"/>:i+1}</i><span>{s.title}<small>{s.desc} · {s.price}</small></span><ChevronRight/>
+            <time>{s.time}</time><i>{done[i]?<Check aria-label="Пройдено"/>:i+1}</i><span>{s.title}<small>{i===next&&eta?eta+' · ':''}{s.desc} · {s.price}</small></span><ChevronRight/>
           </button>)}
         </div>
       </div>

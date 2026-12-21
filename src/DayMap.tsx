@@ -4,8 +4,12 @@ import 'leaflet/dist/leaflet.css';
 import {LocateFixed,Maximize2,Minus,Plus} from 'lucide-react';
 import type {Stop} from './stops';
 
-const paths=new Map<string,L.LatLngTuple[]>();
-export function DayMap({stops,select,focus,next}:{stops:Stop[];select:(n:number)=>void;focus:number;next:number}){
+import type {useWalkingLegs} from './walking';
+
+type Props={stops:Stop[];select:(n:number)=>void;focus:number;next:number;current:number;legs:ReturnType<typeof useWalkingLegs>};
+export function DayMap({stops,select,focus,next,current,legs}:Props){
+  const position=useRef<L.Marker|null>(null);
+  const previous=useRef(current);
   const root=useRef<HTMLDivElement>(null);
   const map=useRef<L.Map|null>(null);
   const markers=useRef<L.Marker[]>([]);
@@ -13,14 +17,14 @@ export function DayMap({stops,select,focus,next}:{stops:Stop[];select:(n:number)
   upcoming.current=next;
   const pick=useRef(select);
   pick.current=select;
-  const [scheme,setScheme]=useState(true);
+  const scheme=!legs;
   const [offline,setOffline]=useState(false);
   const city=stops.filter(s=>!s.flight);
   const [lat,lng]=city[1].point;
-  const me:L.LatLngTuple=[lat+.0012,lng+.0019];
+  const me:L.LatLngTuple=stops[current]?.point??[lat+.0012,lng+.0019];
   function fit(all:boolean){
-    const bounds=L.latLngBounds((all?stops:city).map(s=>s.point)).extend(me);
-    map.current?.fitBounds(bounds,{paddingTopLeft:[25,25],paddingBottomRight:[55,50],maxZoom:16,animate:false});
+    const bounds=L.latLngBounds((all?stops:city).map(s=>s.point));
+    map.current?.fitBounds(bounds,{paddingTopLeft:[35,55],paddingBottomRight:[55,50],maxZoom:16,animate:false});
   }
   useEffect(()=>{
     const m=map.current=L.map(root.current!,{zoomControl:false,attributionControl:false,zoomSnap:.25});
@@ -30,41 +34,49 @@ export function DayMap({stops,select,focus,next}:{stops:Stop[];select:(n:number)
     fit(false);
     const observer=new ResizeObserver(()=>m.invalidateSize());
     observer.observe(root.current!);
-    const coords=city.map(s=>s.point);
-    const url='https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+coords.map(([y,x])=>x+','+y).join(';')+'?overview=full&geometries=geojson&steps=false';
-    const line=L.polyline(coords,{color:'white',weight:9}).addTo(m);
-    const route=L.polyline(coords,{color:'var(--brand)',weight:5,dashArray:'8 7'}).addTo(m);
-    const controller=new AbortController();
-    function draw(points:L.LatLngTuple[]){
-      if(controller.signal.aborted)return;
-      line.setLatLngs(points);
-      route.setLatLngs(points).setStyle({dashArray:''});
-      setScheme(false);
-    }
-    const cached=paths.get(url);
-    const timer=setTimeout(async()=>{
-      if(cached)return draw(cached);
-      try{
-        const res=await fetch(url,{signal:controller.signal});
-        const data=await res.json();
-        if(!data.routes?.[0]?.geometry?.coordinates?.length)return;
-        const points=data.routes[0].geometry.coordinates.map(([x,y]:number[])=>[y,x]);
-        paths.set(url,points);
-        draw(points);
-      }catch{/* Keep the dotted overview when routing is unavailable. */}
-    },350);
     stops.forEach((s,i)=>{
-      if(s.flight)L.polyline([s.point,stops[i?i-1:1].point],{color:'#437d89',weight:4,dashArray:'6 7'}).addTo(m);
       const group=stops.flatMap((other,j)=>other.point===s.point?[j]:[]);
       if(group[0]!==i)return;
       const marker=L.marker(s.point,{title:s.title,icon:L.divIcon({className:'numberPin',html:'<span>'+group.map(j=>j+1).join('·')+'</span>',iconSize:[30,30]})})
         .on('click',()=>pick.current(group.includes(upcoming.current)?upcoming.current:i)).addTo(m);
       group.forEach(j=>markers.current[j]=marker);
     });
-    L.marker(me,{title:'Вы здесь',zIndexOffset:1000,icon:L.divIcon({className:'here',iconSize:[16,16]})})
-      .bindPopup('Вы здесь · демопозиция').addTo(m);
-    return ()=>{clearTimeout(timer);controller.abort();observer.disconnect();m.remove();map.current=null};
+    position.current=L.marker(me,{title:'Вы здесь',zIndexOffset:1000,icon:L.divIcon({className:'here',iconSize:[18,18]})}).addTo(m);
+    return ()=>{m.remove();observer.disconnect();map.current=null};
   },[stops]);
+  useEffect(()=>{
+    const layer=L.layerGroup().addTo(map.current!);
+    const segments=stops.slice(1).map((to,i)=>{
+      const from=stops[i];
+      const transfer=from.flight||to.flight;
+      const leg=transfer?undefined:legs?.[i-Number(stops[0].flight)];
+      const points=leg?.points??[from.point,to.point];
+      const passed=i<current;
+      return {points,passed,transfer,dashArray:leg?undefined:'6 7'};
+    });
+    for(const s of segments)L.polyline(s.points,{color:'white',weight:9,interactive:false}).addTo(layer);
+    for(const s of segments){
+      const color=s.passed?'#939da1':s.transfer?'#437d89':'var(--brand)';
+      L.polyline(s.points,{color,weight:5,dashArray:s.dashArray,interactive:false}).addTo(layer);
+    }
+    return ()=>{layer.remove()};
+  },[stops,current,legs]);
+  useEffect(()=>{
+    const pin=position.current!;
+    const m=map.current!;
+    pin.setLatLng(me);
+    const el=markers.current[current]?.getElement();
+    el?.classList.add('currentPin');
+    if(current>=0)pin.on('click',()=>pick.current(current));
+    else pin.bindPopup('Вы здесь · демопозиция');
+    if(previous.current!==current||stops[current]?.flight){
+      if(current<0)fit(false);
+      else if(next<0)m.setView(me,16);
+      else m.fitBounds(L.latLngBounds([me,stops[next].point]),{paddingTopLeft:[44,62],paddingBottomRight:[62,66],maxZoom:16,animate:false});
+    }
+    previous.current=current;
+    return ()=>{el?.classList.remove('currentPin');pin.unbindPopup();pin.off('click')};
+  },[current,next,stops]);
   useEffect(()=>{
     const marker=markers.current[next];
     if(!marker)return;

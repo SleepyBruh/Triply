@@ -114,6 +114,8 @@ small,del{display:block;color:#64797b;margin-top:3px}
 .numberPin span{display:grid;place-items:center;width:30px;height:30px;background:var(--brand);color:white;font:800 13px Manrope;border-radius:50%;border:2px solid white;box-shadow:0 2px 7px #12352e66;animation:appear .3s}
 .numberPin:hover span{background:#173733;transform:scale(1.16)}
 .here{border-radius:50%;background:#1283ff;border:3px solid white;animation:locate 2s infinite}
+.currentPin{visibility:hidden}
+.here:before{content:'';position:absolute;inset:-8px;border-radius:50%;background:#1283ff24;box-shadow:0 1px 5px #13549036}
 .mapButtons,.legend{position:absolute;z-index:1001}
 .mapButtons{right:7px;top:50%;transform:translateY(-50%);display:grid;gap:4px}
 .mapButtons button,.legend{background:white;border-radius:12px;box-shadow:0 2px 8px #172e292b}
@@ -133,7 +135,7 @@ small,del{display:block;color:#64797b;margin-top:3px}
 .handle:before{content:'';position:absolute;top:9px;width:42px;height:5px;border-radius:5px;background:#ceded9}
 .handle span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.15em;letter-spacing:-.03em}
 .handle small{font-size:.73em;letter-spacing:0;margin:0;color:var(--brand);font-weight:800}
-.handle b{color:var(--deep);background:var(--tint);padding:6px 9px;border-radius:12px;font-size:.92em;white-space:nowrap}
+.handle b{color:var(--deep);background:var(--tint);padding:6px 9px;border-radius:12px;font-size:.87em;text-align:center;white-space:pre}
 .handle svg{width:19px;transition:transform .25s}
 .open .handle svg{transform:rotate(180deg)}
 .schedule{padding:0 5.4cqw 10px;overscroll-behavior:contain;mask-image:linear-gradient(black 95%,transparent)}
