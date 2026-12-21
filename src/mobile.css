@@ -79,7 +79,7 @@ small,del{display:block;color:#828198;margin-top:3px}
 .auth .orb{margin:1cqh auto 2cqh}
 .auth h2{margin-bottom:3cqh}
 .auth .primary{margin-top:2cqh}
-.or,.providers,.providers i,.controls,.modes,.summary,.sheet strong,.stop i{display:flex;align-items:center;justify-content:center;gap:10px}
+.or,.providers,.providers i,.controls,.sheet strong,.stop i{display:flex;align-items:center;justify-content:center;gap:10px}
 .or{margin:2cqh 0;color:#7c7c92;font-size:.88em}
 .or:before,.or:after{content:'';background:#ebeaf2;height:1px;flex:1}
 .providers button{flex:1;border:1px solid #e6e5f1;border-radius:16px;min-height:6.5cqh}
@@ -101,16 +101,11 @@ small,del{display:block;color:#828198;margin-top:3px}
 .controls button{width:14cqw;aspect-ratio:1;background:#efeff9;border-radius:50%}
 .controls button:nth-child(2){background:#fc4358;color:white;width:17cqw;box-shadow:0 8px 18px #ff475339}
 .itinerary{display:flex;flex-direction:column;flex:1;min-height:0}
-.modes{background:#f3f2fa;border-radius:15px;gap:0;padding:4px;margin-top:8px}
-.modes button{flex:1;font-size:.9em;padding:9px 0;gap:5px;border-radius:12px;color:#77768c}
-.modes svg,.mapButtons svg{width:17px;height:17px}
-.modes [aria-pressed=true]{background:white;color:var(--purple);box-shadow:0 2px 6px #3023541a}
+.mapButtons svg{width:17px;height:17px}
 .days{margin:1.2cqh 0;justify-content:start}
 .days button{padding:7px 0;max-width:33%;font-size:.88em;flex-direction:column;gap:0;white-space:nowrap;min-width:0}
 .days small{font-size:.86em;margin-top:1px}
 .days .active small{color:white}
-.split{height:30cqh}
-.full{flex:1;min-height:0}
 .mapFrame,.dayMap{height:100%;position:relative}
 .mapFrame{border-radius:20px;isolation:isolate;overflow:hidden;animation:appear .3s}
 .dayMap{background:#e8eaf3;touch-action:none}
@@ -125,9 +120,23 @@ small,del{display:block;color:#828198;margin-top:3px}
 .mapButtons button{width:33px;height:33px}
 .mapButtons button:last-child{color:#2080ff}
 .legend{bottom:6px;left:6px;font-size:10px;padding:6px 9px}
-.summary{justify-content:space-between;font-size:.89em;font-weight:700;color:#74778d;padding:1.45cqh 2px}
-.summary b{color:#5633e5}
-.schedule{padding:0 0 10px;mask-image:linear-gradient(black 95%,transparent)}
+.routeStage{--handle:clamp(72px,10cqh,86px);position:relative;flex:1;min-height:0;margin:0 -5.4cqw;overflow:hidden}
+.mapArea{position:absolute;inset:0 0 calc(var(--handle) - 22px)}
+.mapArea .mapFrame{border-radius:0}
+.mapArea .legend,.mapArea .leaflet-bottom{bottom:26px}
+.mapArea .mapButtons{right:12px}
+.dismiss{position:absolute;inset:0;width:100%;background:#15153329}
+.drawer{position:absolute;inset:10% 0 0;display:flex;flex-direction:column;background:white;border-radius:26px 26px 0 0;box-shadow:0 -5px 20px #211e4324;transform:translateY(calc(100% - var(--handle)));transition:transform .32s cubic-bezier(.22,.8,.25,1)}
+.drawer.open{transform:translateY(0)}
+.handle{position:relative;flex:none;height:var(--handle);padding:11px 5.4cqw 0;text-align:left;touch-action:none;user-select:none;cursor:grab}
+.handle:active{transform:none;cursor:grabbing}
+.handle:before{content:'';position:absolute;top:9px;width:42px;height:5px;border-radius:5px;background:#d9d9e3}
+.handle span{flex:1;font-size:1.18em;letter-spacing:-.03em}
+.handle small{font-size:.74em;letter-spacing:0;margin:0}
+.handle b{color:var(--purple)}
+.handle svg{width:19px;transition:transform .25s}
+.open .handle svg{transform:rotate(180deg)}
+.schedule{padding:0 5.4cqw 10px;overscroll-behavior:contain;mask-image:linear-gradient(black 95%,transparent)}
 .stop{width:100%;text-align:left;justify-content:start;align-items:start;padding:10px 0;position:relative;animation:appear .28s backwards}
 .stop time{font-size:.88em;margin-top:2px;width:39px}
 .stop i{font-style:normal;color:var(--purple);background:#eeeaff;border-radius:50%;font-size:.8em;width:23px;height:23px}
@@ -150,5 +159,5 @@ small,del{display:block;color:#828198;margin-top:3px}
 .trail>svg{animation:float 3s ease-in-out infinite}
 .intro h1,.intro p,.bubble,.reply,.card{animation:appear .38s backwards}
 .card:nth-of-type(2),.intro p{animation-delay:.1s}
-@media(max-height:650px){.split{min-height:155px;height:26cqh}.mapButtons button{width:28px;height:28px}.days button{padding:3px 0}.modes button{padding:5px 0}}
+@media(max-height:650px){.mapButtons button{width:28px;height:28px}.days button{padding:3px 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
